@@ -106,7 +106,9 @@ dialog .note{font-size:12px;color:var(--mute);margin-top:6px}
  <label>API key</label><input id="s-key" type="password" placeholder="sk-..." autocomplete="off">
  <div class="note">Key hanya disimpan di browser ini (localStorage), tidak ada di kode halaman.</div>
  <label>Instruksi sistem</label><textarea id="s-sys" rows="4"></textarea>
+ <pre id="s-res" class="note" style="white-space:pre-wrap;word-break:break-word"></pre>
  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+  <button class="btn" id="s-test" style="margin-right:auto">Tes koneksi</button>
   <button class="btn" id="s-x">Batal</button><button class="btn pri" id="s-ok">Simpan</button>
  </div>
 </dialog>
@@ -279,14 +281,14 @@ function apiMsgs(){
   return out;
 }
 async function run(){
-  if(!cfg.key){$("#dlg").showModal();return}
+  if(!cfg.url){$("#dlg").showModal();return}
   busy=true;setBtn();
   const m={role:"assistant",text:""};cur.msgs.push(m);draw();
   const th=$("#thread"),bub=th.lastChild.querySelector(".bub");
   ctrl=new AbortController();
   try{
     const r=await fetch(cfg.url.replace(/\/$/,"")+"/chat/completions",{method:"POST",signal:ctrl.signal,
-      headers:{"Content-Type":"application/json",Authorization:"Bearer "+cfg.key},
+      headers:Object.assign({"Content-Type":"application/json"},cfg.key?{Authorization:"Bearer "+cfg.key}:{}),
       body:JSON.stringify({model:cfg.model,messages:apiMsgs(),stream:true})});
     if(!r.ok)throw new Error(`Error ${r.status}: ${(await r.text()).slice(0,300)}`);
     const rd=r.body.getReader(),dec=new TextDecoder();let buf="",last=0;
@@ -299,7 +301,7 @@ async function run(){
       }
       if(Date.now()-last>60){bub.replaceChildren(md(m.text));$("#msgs").scrollTop=1e9;last=Date.now()}
     }
-  }catch(e){if(e.name!=="AbortError")m.err=e.message}
+  }catch(e){if(e.name!=="AbortError")m.err=e instanceof TypeError?"Gagal terhubung ke server API. Kemungkinan CORS memblokir request, Base URL salah, atau koneksi terputus. Buka Pengaturan lalu tekan Tes koneksi.":e.message}
   busy=false;ctrl=null;setBtn();persist();draw();
 }
 function setBtn(){const b=$("#send");b.textContent=busy?"■":"↑";b.setAttribute("aria-label",busy?"Berhenti":"Kirim")}
@@ -325,6 +327,28 @@ $("#cfg").onclick=()=>{$("#s-url").value=cfg.url;$("#s-key").value=cfg.key;$("#s
 $("#s-x").onclick=()=>$("#dlg").close();
 $("#s-ok").onclick=()=>{cfg.url=$("#s-url").value.trim()||cfg.url;cfg.key=$("#s-key").value.trim();cfg.sys=$("#s-sys").value;sv("cfg",cfg);$("#dlg").close()};
 
+async function loadModels(){
+  try{
+    const r=await fetch(cfg.url.replace(/\/$/,"")+"/models"),j=await r.json();
+    const ids=j.data.filter(m=>(m.architecture?.output_modalities||["text"]).join()==="text").map(m=>m.id);
+    ids.sort((a,b)=>(/^claude/.test(b)-/^claude/.test(a))||a.localeCompare(b));
+    if(!ids.length)return;
+    $("#model").innerHTML=ids.map(m=>`<option>${m}</option>`).join("");
+    if(ids.includes(cfg.model))$("#model").value=cfg.model;else cfg.model=$("#model").value;
+  }catch(e){}
+}
+$("#s-test").onclick=async()=>{
+  const u=($("#s-url").value.trim()||cfg.url).replace(/\/$/,""),k=$("#s-key").value.trim(),o=$("#s-res");
+  let t="";o.textContent="Menguji...";
+  try{const r=await fetch(u+"/models");t+=`GET /models: OK (${r.status})\n`}catch(e){t+=`GET /models: GAGAL (${e.message})\n`}
+  o.textContent=t+"POST /chat/completions ...";
+  try{
+    const r=await fetch(u+"/chat/completions",{method:"POST",headers:Object.assign({"Content-Type":"application/json"},k?{Authorization:"Bearer "+k}:{}),body:JSON.stringify({model:$("#model").value,messages:[{role:"user",content:"hi"}],max_tokens:5})});
+    t+=`POST: ${r.status} `+(r.ok?"OK, semuanya berfungsi":(await r.text()).slice(0,200));
+  }catch(e){t+=`POST: GAGAL (${e.message}). Biasanya CORS menolak request dengan header Authorization.`}
+  o.textContent=t;
+};
+loadModels();
 if(!cfg.key)setTimeout(()=>$("#cfg").click(),300);
 renderList();draw();
 </script>
