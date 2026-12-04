@@ -102,9 +102,9 @@ dialog .note{font-size:12px;color:var(--mute);margin-top:6px}
 
 <dialog id="dlg">
  <h3 style="margin:0 0 4px;font:600 20px Georgia,serif">Pengaturan</h3>
- <label>Base URL</label><input id="s-url" placeholder="https://api.gutsai.id/v1">
- <label>API key</label><input id="s-key" type="password" placeholder="sk-..." autocomplete="off">
- <div class="note">Key hanya disimpan di browser ini (localStorage), tidak ada di kode halaman.</div>
+ <label>Base URL</label><input id="s-url" placeholder="/v1">
+ <label>Kata sandi akses (ACCESS_TOKEN)</label><input id="s-key" type="password" placeholder="kata sandi Anda" autocomplete="off">
+ <div class="note">Ini kata sandi akses Anda, bukan key gutsai. Key gutsai tersimpan aman di Cloudflare.</div>
  <label>Instruksi sistem</label><textarea id="s-sys" rows="4"></textarea>
  <pre id="s-res" class="note" style="white-space:pre-wrap;word-break:break-word"></pre>
  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
@@ -123,7 +123,7 @@ const MODELS=["claude-haiku-5.5","claude-sonnet-5","claude-sonnet-5.5","claude-o
 const $=s=>document.querySelector(s);
 const ld=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let cfg=Object.assign({url:"https://api.gutsai.id/v1",key:"",model:"claude-sonnet-5.5",sys:"Kamu adalah agen AI yang membantu. Jawab dalam bahasa pengguna. Untuk kode, berikan hasil lengkap dan siap dijalankan. Analisis semua lampiran (gambar, dokumen, ZIP, frame video) dengan teliti."},ld("cfg",{}));
+let cfg=Object.assign({url:"/v1",key:"",model:"claude-sonnet-5.5",sys:"Kamu adalah agen AI yang membantu. Jawab dalam bahasa pengguna. Untuk kode, berikan hasil lengkap dan siap dijalankan. Analisis semua lampiran (gambar, dokumen, ZIP, frame video) dengan teliti."},ld("cfg",{}));
 let chats=ld("chats",[]),cur=null,pend=[],busy=false,ctrl=null;
 const SKIP=/\.(png|jpe?g|gif|webp|ico|pdf|zip|gz|mp4|mov|woff2?|ttf|exe|dll|bin|so|class|jar|lock)$/i;
 
